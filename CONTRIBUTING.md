@@ -66,13 +66,13 @@ CI then takes over:
 
 ### Dry Runs
 
-Trigger the full build/package pipeline without publishing:
+From a feature branch already pushed to this repository, run the workflow against its remote tip.
 
 ```bash
-gh workflow run ci.yml --ref dev
+gh workflow run ci.yml --ref "$(git branch --show-current)" -f dry_run=true
 ```
 
-This runs with `dry_run=true` (the default), which builds binaries, packages VSIX files, and verifies their contents — but skips the GitHub release and marketplace publish steps. Uncheck `dry_run` in the GitHub UI to publish from a manual dispatch (only allowed from `main`).
+Manual runs default to `dry_run=true`. They build the binaries, package the VSIX files, verify their contents, and upload the generated cover as an artifact. They skip Marketplace publication, GitHub releases, and cover commits, even when run on `main`.
 
 ### Recovery
 
@@ -84,15 +84,11 @@ npm run retag
 
 This force-moves the tag to the current commit and pushes it, re-triggering CI. Marketplace publish runs before GitHub release creation, so a publish failure leaves no orphaned release to clean up.
 
-### Branches
-
-- **main** — releases happen here; `npm version` enforces this via a branch guard
-- **dev** — CI runs tests and dry-run builds; publish steps are gated behind `dry_run` input and a main-branch guard
-
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`):
+The [CI workflow](.github/workflows/ci.yml) runs on pushes to `main`, pull requests targeting `main`, pushes of `v*` tags, and manual dispatches.
 
-- **test** — runs on every push to `main`/`dev` and on PRs to `main`
-- **build-git-crypt** — compiles static git-crypt binaries on macOS (arm64 via macos-15) and Linux (x64 and arm64 via Alpine Docker, arm64 uses QEMU). Runs on tags and `workflow_dispatch`
-- **publish** — packages platform-specific and universal VSIX files, verifies contents, optionally creates GitHub release and publishes to marketplace. Release/publish steps are controlled by the `dry_run` input (defaults to true on manual dispatch; always false on tag pushes)
+- **test** runs on every workflow invocation and uploads the generated project cover.
+- **build-git-crypt** builds static binaries for macOS and Linux on version tags and manual runs.
+- **publish** packages and verifies the VSIX files on version tags and manual runs. Outside dry runs, Marketplace publication requires a version tag or a manual run on `main`. GitHub releases require a version tag.
+- **publish-cover** commits a changed cover only on pushes to `main` and manual runs on `main` with `dry_run=false`. It skips the commit if `main` has advanced.

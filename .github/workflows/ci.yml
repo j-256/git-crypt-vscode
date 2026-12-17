@@ -2,14 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
     tags: [v*]
   pull_request:
     branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Dry run (skip GitHub release and marketplace publish)
+        description: Dry run (skip Marketplace, GitHub release, and cover publication)
         type: boolean
         default: true
 
@@ -183,7 +183,8 @@ jobs:
             fi
           done
           echo "=== universal ==="
-          UNIVERSAL=$(ls git-crypt-vscode-*.vsix | grep -v -- '-darwin\|-linux')
+          UNIVERSAL="git-crypt-vscode-$(node -p 'require("./package.json").version').vsix"
+          unzip -tq "$UNIVERSAL"
           if unzip -l "$UNIVERSAL" | grep -q 'bin/git-crypt'; then
             echo "FAIL: bin/git-crypt should not be in universal $UNIVERSAL"
             exit 1
@@ -210,7 +211,7 @@ jobs:
 
   publish-cover:
     name: Publish project cover
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.dry_run }}
     needs: [test]
     runs-on: ubuntu-24.04
     timeout-minutes: 5

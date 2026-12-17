@@ -55,9 +55,9 @@ Tests create a temporary git-crypt repo via `test/fixture.ts` (requires `git-cry
 
 Recovery from CI failure: `npm run retag` (force-moves tag to HEAD, re-triggers CI). Marketplace publish runs before GH release creation, so a publish failure leaves no orphaned release to clean up.
 
-Dry runs: `gh workflow run ci.yml --ref dev` runs the full build/package pipeline with `dry_run=true` (default). Marketplace publish is also guarded against non-main branches.
+Run `gh workflow run ci.yml --ref "$(git branch --show-current)" -f dry_run=true` from a pushed feature branch to build the binaries, package the VSIX files, and verify their contents. Manual runs default to dry runs and skip Marketplace publication, GitHub releases, and project cover commits.
 
-Branches: `main` (releases), `dev` (CI runs tests + dry-run builds, no publish).
+Pushes to `main` and pull requests targeting `main` run tests. Use `npm version` on `main` for releases.
 
 ## Installation (Development)
 
