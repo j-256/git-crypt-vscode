@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,6 +10,25 @@ import { DENSITY, saveCover, validateCover } from '../tools/cover/image.mjs';
 import { packageInputs, shouldCapture } from '../tools/cover/inputs.mjs';
 
 const cover = readFileSync(new URL('../docs/screenshots/cover.png', import.meta.url));
+
+test('cover CLI reserves stdout for the capture step output', () => {
+  const script = join(import.meta.dirname, '../tools/cover/inputs.mjs');
+  for (const [ref, capture] of [['refs/tags/v1', false], ['refs/heads/main', true]] as const) {
+    const result = spawnSync(process.execPath, [script], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GITHUB_OUTPUT: undefined,
+        GITHUB_EVENT_NAME: 'push',
+        GITHUB_REF: ref,
+        COVER_BASE: 'missing-cover-base',
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, `capture=${capture}\n`);
+    if (capture) assert.match(result.stderr, /base is unavailable/);
+  }
+});
 
 test('rejects malformed covers before accepting badge pixels', () => {
   assert.throws(() => validateCover(cover.subarray(0, 50)));

@@ -1,5 +1,4 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 
 const SOURCE_PATHS = [
@@ -43,6 +42,6 @@ export function shouldCapture({ GITHUB_EVENT_NAME, GITHUB_REF, COVER_BASE }) {
 
 if (import.meta.main) {
   const capture = shouldCapture(process.env);
-  console.log(capture ? 'Rendering project cover' : 'Skipping project cover render');
-  appendFileSync(process.env.GITHUB_OUTPUT, `capture=${capture}\n`);
+  console.error(capture ? 'Rendering project cover' : 'Skipping project cover render');
+  console.log(`capture=${capture}`);
 }

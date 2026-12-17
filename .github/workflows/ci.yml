@@ -37,7 +37,7 @@ jobs:
         id: cover
         env:
           COVER_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: node tools/cover/inputs.mjs
+        run: node tools/cover/inputs.mjs >> "$GITHUB_OUTPUT"
       - name: Render project cover
         id: render
         if: steps.cover.outputs.capture == 'true'
