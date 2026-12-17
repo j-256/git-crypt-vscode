@@ -18,9 +18,13 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    outputs:
+      cover-changed: ${{ steps.render.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -29,10 +33,23 @@ jobs:
       - run: npm run build
       - run: npm test
 
-      - run: npm ci --prefix tools/cover
-      - run: npm exec --prefix tools/cover -- playwright install --with-deps chromium
-      - run: xvfb-run -a npm run capture:cover
+      - name: Check project cover inputs
+        id: cover
+        env:
+          COVER_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node tools/cover/inputs.mjs
+      - name: Render project cover
+        id: render
+        if: steps.cover.outputs.capture == 'true'
+        run: |
+          npm ci --prefix tools/cover
+          npm exec --prefix tools/cover -- playwright install --with-deps chromium
+          xvfb-run -a npm run capture:cover
+          if ! git diff --quiet -- docs/screenshots/cover.png; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Retain generated project cover
+        if: steps.cover.outputs.capture == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: project-cover
@@ -211,7 +228,7 @@ jobs:
 
   publish-cover:
     name: Publish project cover
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.dry_run }}
+    if: ${{ needs.test.outputs.cover-changed == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.dry_run }}
     needs: [test]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -230,7 +247,7 @@ jobs:
           set -eu
           git fetch origin main
           if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
-            echo "A newer source commit superseded this cover; its build owns publication."
+            echo "Skipping cover publication because main has advanced."
             exit 0
           fi
           cp "$COVER_ARTIFACT" docs/screenshots/cover.png

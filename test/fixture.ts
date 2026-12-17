@@ -29,7 +29,7 @@ export interface TestFixture {
 export function createFixture(): TestFixture {
   const repoRoot = mkdtempSync(path.join(tmpdir(), 'git-crypt-test-'));
 
-  git(repoRoot, ['init', '-q']);
+  git(repoRoot, ['-c', 'init.defaultBranch=main', 'init', '-q']);
   git(repoRoot, ['commit', '--allow-empty', '-q', '-m', 'init']);
 
   execFileSync('git-crypt', ['init'], { cwd: repoRoot, env: getEnv(), stdio: 'pipe' });

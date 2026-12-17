@@ -88,7 +88,7 @@ This force-moves the tag to the current commit and pushes it, re-triggering CI. 
 
 The [CI workflow](.github/workflows/ci.yml) runs on pushes to `main`, pull requests targeting `main`, pushes of `v*` tags, and manual dispatches.
 
-- **test** runs on every workflow invocation and uploads the generated project cover.
+- **test** always validates the committed cover. Pushes to `main` and pull requests compare the source, build configuration, fixture, capture tools, extension manifest, and relevant dependencies with the event base. Changes to these inputs trigger a capture and artifact upload. Documentation, packaging-only updates, and tag pushes skip rendering. Manual runs always render, including dry runs.
 - **build-git-crypt** builds static binaries for macOS and Linux on version tags and manual runs.
 - **publish** packages and verifies the VSIX files on version tags and manual runs. Outside dry runs, Marketplace publication requires a version tag or a manual run on `main`. GitHub releases require a version tag.
-- **publish-cover** commits a changed cover only on pushes to `main` and manual runs on `main` with `dry_run=false`. It skips the commit if `main` has advanced.
+- **publish-cover** commits a validated cover with changed pixels only on pushes to `main` and manual runs on `main` with `dry_run=false`. It skips the commit if `main` has advanced.
