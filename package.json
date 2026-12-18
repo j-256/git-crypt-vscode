@@ -51,12 +51,12 @@
     "capture:cover": "npm run build && node --import tsx tools/cover/capture.mjs"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/vscode": "1.85.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "pngjs": "7.0.0",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   },
   "overrides": {
     "minimatch": "^11.0.1",
